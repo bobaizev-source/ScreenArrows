@@ -50,6 +50,7 @@ public class ArrowService extends Service {
             wm.addView(board,params(-1,-1));
             wm.addView(controls,pos);
             running = true;
+            android.widget.Toast.makeText(this,"ScreenArrows 1.3 · 1 секунда",android.widget.Toast.LENGTH_SHORT).show();
         } catch (RuntimeException e) { stopSelf(); }
         return START_NOT_STICKY;
     }
@@ -144,6 +145,14 @@ public class ArrowService extends Service {
             c.drawLine(169,17,157,17,paint);
             c.drawLine(157,17,163,11,paint);
             c.drawLine(157,17,163,23,paint);
+            Sketch.Line active=board.sketch.current;
+            if (active!=null) {
+                int center=active.bent?120:72;
+                float progress=active.progress(SystemClock.uptimeMillis());
+                paint.setColor(progress>=1 ? Color.RED : 0xff00e65c);
+                c.drawArc(center-20,4,center+20,44,-90,360*progress,false,paint);
+                if (progress<1) postInvalidateOnAnimation();
+            }
             paint.setStyle(Paint.Style.FILL);
         }
         @Override public boolean performClick() {
@@ -174,19 +183,12 @@ public class ArrowService extends Service {
     private class Board extends View {
         final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Sketch sketch = new Sketch();
-        final Runnable changeColor = () -> {
-            if (sketch.current!=null) {
-                sketch.current.red=true;
-                invalidate();
-            }
-        };
         Board() {
             super(ArrowService.this);
             pen.setStrokeWidth(4*scale);
             pen.setStrokeCap(Paint.Cap.ROUND);
         }
         void clear() {
-            removeCallbacks(changeColor);
             sketch.clear();
             invalidate();
             controls.invalidate();
@@ -196,37 +198,36 @@ public class ArrowService extends Service {
             invalidate();
             controls.invalidate();
         }
-        @Override protected void onDetachedFromWindow() {
-            removeCallbacks(changeColor);
-            super.onDetachedFromWindow();
-        }
         void drawOne(Canvas c, Sketch.Line line) {
             pen.setColor(line.red ? Color.RED : 0xff00e65c);
             arrow(c,pen,line.x,line.y,line.endX,line.endY,line.bent,scale);
         }
         @Override protected void onDraw(Canvas c) {
             for (Sketch.Line line:sketch.lines) drawOne(c,line);
-            if (sketch.current!=null) drawOne(c,sketch.current);
+            Sketch.Line active=sketch.current;
+            if (active!=null) {
+                active.red=active.isRedAt(SystemClock.uptimeMillis());
+                drawOne(c,active);
+                if (!active.red) postInvalidateOnAnimation();
+            }
         }
         @Override public boolean onTouchEvent(MotionEvent e) {
             float x=e.getX(), y=e.getY();
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    removeCallbacks(changeColor);
-                    sketch.current=new Sketch.Line(x,y,bent,e.getEventTime());
-                    postDelayed(changeColor,Math.max(0,e.getEventTime()+Sketch.SWITCH_MS-SystemClock.uptimeMillis()));
+                    controls.invalidate();
+                    sketch.current=new Sketch.Line(x,y,bent,e.getDownTime());
                     break;
                 case MotionEvent.ACTION_MOVE:
                     if (sketch.current!=null) sketch.current.update(x,y,SystemClock.uptimeMillis());
                     break;
                 case MotionEvent.ACTION_UP:
-                    removeCallbacks(changeColor);
                     sketch.finish(x,y,e.getEventTime(),slop);
                     controls.invalidate();
                     break;
                 case MotionEvent.ACTION_POINTER_DOWN:
                 case MotionEvent.ACTION_CANCEL:
-                    removeCallbacks(changeColor);
+                    controls.invalidate();
                     sketch.current=null;
                     break;
             }

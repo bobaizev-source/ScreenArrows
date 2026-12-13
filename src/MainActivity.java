@@ -25,7 +25,7 @@ public class MainActivity extends Activity {
         page.setPadding(p,p,p,p);
         page.setBackgroundColor(0xff111925);
         TextView title = new TextView(this);
-        title.setText("ScreenArrows");
+        title.setText("ScreenArrows 1.3");
         title.setTextSize(32);
         title.setTextColor(Color.WHITE);
         page.addView(title);

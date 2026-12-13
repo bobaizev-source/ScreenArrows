@@ -16,10 +16,14 @@ final class Sketch {
             this.bent=bent;
             this.start=start;
         }
+        boolean isRedAt(long time) { return time-start>=SWITCH_MS; }
+        float progress(long time) {
+            return Math.max(0f,Math.min(1f,(time-start)/(float)SWITCH_MS));
+        }
         void update(float x, float y, long time) {
             endX=x;
             endY=y;
-            red=time-start>=SWITCH_MS;
+            red=isRedAt(time);
         }
     }
     final ArrayList<Line> lines=new ArrayList<>();
