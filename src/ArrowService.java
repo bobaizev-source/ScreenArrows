@@ -8,7 +8,7 @@ import android.os.IBinder;
 import android.provider.Settings;
 import android.view.*;
 import android.view.WindowManager.LayoutParams;
-import java.util.ArrayList;
+import android.os.SystemClock;
 
 public class ArrowService extends Service {
     static boolean running;
@@ -63,7 +63,7 @@ public class ArrowService extends Service {
     private void move(int x,int y) {
         Point size = new Point();
         wm.getDefaultDisplay().getSize(size);
-        pos.width = drawing ? unit*3 : unit;
+        pos.width = drawing ? unit*4 : unit;
         pos.x = Math.max(0,Math.min(x,size.x-pos.width));
         pos.y = Math.max(0,Math.min(y,size.y-unit));
         wm.updateViewLayout(controls,pos);
@@ -121,7 +121,7 @@ public class ArrowService extends Service {
         @Override protected void onDraw(Canvas c) {
             c.scale(unit/48f,unit/48f);
             paint.setColor(0xf21a2434);
-            c.drawRoundRect(2,2,drawing?142:46,46,22,22,paint);
+            c.drawRoundRect(2,2,drawing?190:46,46,22,22,paint);
             paint.setStrokeWidth(3.3f);
             if (!drawing) {
                 paint.setColor(0xff67f5ac);
@@ -138,10 +138,18 @@ public class ArrowService extends Service {
             paint.setStrokeWidth(2.6f);
             arrow(c,paint,62,34,81,15,false,.65f);
             arrow(c,paint,111,34,130,17,true,.65f);
+            paint.setColor(board.sketch.lines.isEmpty()?0xff657184:Color.WHITE);
+            paint.setStyle(Paint.Style.STROKE);
+            c.drawArc(159,17,179,35,-90,195,false,paint);
+            c.drawLine(169,17,157,17,paint);
+            c.drawLine(157,17,163,11,paint);
+            c.drawLine(157,17,163,23,paint);
+            paint.setStyle(Paint.Style.FILL);
         }
         @Override public boolean performClick() {
             super.performClick();
             if (slot==0) toggle();
+            else if (slot==3) board.undo();
             else { bent = slot==2; invalidate(); }
             return true;
         }
@@ -165,39 +173,62 @@ public class ArrowService extends Service {
 
     private class Board extends View {
         final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final ArrayList<float[]> lines = new ArrayList<>();
-        float[] current;
+        final Sketch sketch = new Sketch();
+        final Runnable changeColor = () -> {
+            if (sketch.current!=null) {
+                sketch.current.red=true;
+                invalidate();
+            }
+        };
         Board() {
             super(ArrowService.this);
-            pen.setColor(Color.RED);
             pen.setStrokeWidth(4*scale);
             pen.setStrokeCap(Paint.Cap.ROUND);
         }
-        void clear() { lines.clear(); current=null; invalidate(); }
-        void drawOne(Canvas c,float[] v) {
-            arrow(c,pen,v[0],v[1],v[2],v[3],v[4]==1,scale);
+        void clear() {
+            removeCallbacks(changeColor);
+            sketch.clear();
+            invalidate();
+            controls.invalidate();
+        }
+        void undo() {
+            sketch.undo();
+            invalidate();
+            controls.invalidate();
+        }
+        @Override protected void onDetachedFromWindow() {
+            removeCallbacks(changeColor);
+            super.onDetachedFromWindow();
+        }
+        void drawOne(Canvas c, Sketch.Line line) {
+            pen.setColor(line.red ? Color.RED : 0xff00e65c);
+            arrow(c,pen,line.x,line.y,line.endX,line.endY,line.bent,scale);
         }
         @Override protected void onDraw(Canvas c) {
-            for (float[] v:lines) drawOne(c,v);
-            if (current!=null) drawOne(c,current);
+            for (Sketch.Line line:sketch.lines) drawOne(c,line);
+            if (sketch.current!=null) drawOne(c,sketch.current);
         }
         @Override public boolean onTouchEvent(MotionEvent e) {
             float x=e.getX(), y=e.getY();
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    current=new float[]{x,y,x,y,bent?1:0}; break;
+                    removeCallbacks(changeColor);
+                    sketch.current=new Sketch.Line(x,y,bent,e.getEventTime());
+                    postDelayed(changeColor,Math.max(0,e.getEventTime()+Sketch.SWITCH_MS-SystemClock.uptimeMillis()));
+                    break;
                 case MotionEvent.ACTION_MOVE:
+                    if (sketch.current!=null) sketch.current.update(x,y,SystemClock.uptimeMillis());
+                    break;
                 case MotionEvent.ACTION_UP:
-                    if (current==null) break;
-                    current[2]=x; current[3]=y;
-                    if (e.getActionMasked()==MotionEvent.ACTION_UP) {
-                        if (Math.hypot(x-current[0],y-current[1])>slop) lines.add(current);
-                        current=null;
-                    }
+                    removeCallbacks(changeColor);
+                    sketch.finish(x,y,e.getEventTime(),slop);
+                    controls.invalidate();
                     break;
                 case MotionEvent.ACTION_POINTER_DOWN:
                 case MotionEvent.ACTION_CANCEL:
-                    current=null; break;
+                    removeCallbacks(changeColor);
+                    sketch.current=null;
+                    break;
             }
             invalidate();
             return true;

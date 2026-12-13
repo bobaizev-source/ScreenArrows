@@ -30,7 +30,7 @@ public class MainActivity extends Activity {
         title.setTextColor(Color.WHITE);
         page.addView(title);
         TextView info = new TextView(this);
-        info.setText("Разрешите показ поверх других приложений и вернитесь сюда.\n\nПеретащите галочку в удобное место. Нажмите её, выберите прямую или Г-образную стрелку и проведите пальцем.\n\nКрестик стирает все стрелки и возвращает управление. Чтобы убрать кнопку, снова откройте ScreenArrows.");
+        info.setText("Разрешите показ поверх других приложений и вернитесь сюда.\n\nПеретащите галочку в удобное место. Нажмите её, выберите прямую или Г-образную стрелку и проведите пальцем. До 2 секунд стрелка зелёная, с 2 секунд — красная. Кнопка ↶ отменяет последнюю стрелку.\n\nКрестик стирает все стрелки и возвращает управление. Чтобы убрать кнопку, снова откройте ScreenArrows.");
         info.setTextSize(17);
         info.setTextColor(0xffd5dfec);
         info.setPadding(0,p,0,p);
@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
         stop.setText("Убрать плавающую кнопку");
         stop.setOnClickListener(v -> { stopService(service); finish(); });
         page.addView(stop);
-        setContentView(page);
+        ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true); scroll.addView(page); setContentView(scroll);
         if (state == null && !ArrowService.running && Settings.canDrawOverlays(this)) launch();
     }
     private void launch() {
