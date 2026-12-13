@@ -3,7 +3,7 @@ package app.screenarrows.overlay;
 import java.util.ArrayList;
 
 final class Sketch {
-    static final long SWITCH_MS = 1000;
+    static final long SWITCH_MS = 500;
     static final class Line {
         final float x, y;
         final boolean bent;

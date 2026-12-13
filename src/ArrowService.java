@@ -50,7 +50,7 @@ public class ArrowService extends Service {
             wm.addView(board,params(-1,-1));
             wm.addView(controls,pos);
             running = true;
-            android.widget.Toast.makeText(this,"ScreenArrows 1.3 · 1 секунда",android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(this,"ScreenArrows 1.4 · 0,5 секунды",android.widget.Toast.LENGTH_SHORT).show();
         } catch (RuntimeException e) { stopSelf(); }
         return START_NOT_STICKY;
     }
