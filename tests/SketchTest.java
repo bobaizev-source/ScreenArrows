@@ -3,12 +3,12 @@ package app.screenarrows.overlay;
 public class SketchTest {
     public static void main(String[] args) {
         Sketch s=new Sketch();
-        for (long ms:new long[]{120,1999,2000,2001,60000}) {
+        for (long ms:new long[]{120,999,1000,1001,60000}) {
             for (boolean bent:new boolean[]{false,true}) {
                 s.current=new Sketch.Line(10,80,bent,500);
                 s.finish(100,20,500+ms,8);
                 Sketch.Line line=s.lines.get(s.lines.size()-1);
-                assert line.red==(ms>=2000);
+                assert line.red==(ms>=1000);
                 assert line.bent==bent;
             }
         }
