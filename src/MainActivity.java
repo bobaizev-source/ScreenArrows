@@ -25,12 +25,12 @@ public class MainActivity extends Activity {
         page.setPadding(p,p,p,p);
         page.setBackgroundColor(0xff111925);
         TextView title = new TextView(this);
-        title.setText("ScreenArrows 1.4");
+        title.setText("ScreenArrows 1.5");
         title.setTextSize(32);
         title.setTextColor(Color.WHITE);
         page.addView(title);
         TextView info = new TextView(this);
-        info.setText("Разрешите показ поверх других приложений и вернитесь сюда.\n\nПеретащите галочку в удобное место. Нажмите её, выберите прямую или Г-образную стрелку и проведите пальцем. Стрелка сначала зелёная. Если удерживать палец полсекунды, она станет красной. Кнопка ↶ отменяет последнюю стрелку.\n\nКрестик стирает все стрелки и возвращает управление. Чтобы убрать кнопку, снова откройте ScreenArrows.");
+        info.setText("Разрешите показ поверх других приложений и вернитесь сюда.\n\nПеретащите галочку в удобное место. Нажмите её, выберите прямую или Г-образную стрелку и проведите пальцем. Бежевые стрелки толщиной 6 dp и прозрачностью 20% сохраняют цвет при удержании. Кнопка ↶ отменяет последнюю стрелку.\n\nКрестик стирает все стрелки и возвращает управление. Чтобы убрать кнопку, снова откройте ScreenArrows.");
         info.setTextSize(17);
         info.setTextColor(0xffd5dfec);
         info.setPadding(0,p,0,p);

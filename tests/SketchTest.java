@@ -2,31 +2,28 @@ package app.screenarrows.overlay;
 
 public class SketchTest {
     public static void main(String[] args) {
+        assert Sketch.BEIGE==0xfff5e1bc;
+        assert Math.round(Sketch.OPACITY*255)==204;
+        assert Sketch.WIDTH_DP==6f;
         Sketch s=new Sketch();
-        for (long ms:new long[]{120,499,500,501,60000}) {
-            for (boolean bent:new boolean[]{false,true}) {
-                s.current=new Sketch.Line(10,80,bent,500);
-                assert s.current.isRedAt(500+ms)==(ms>=500);
-                assert (s.current.progress(500+ms)==1f)==(ms>=500);
-                s.finish(100,20,500+ms,8);
-                Sketch.Line line=s.lines.get(s.lines.size()-1);
-                assert line.red==(ms>=500);
-                assert line.bent==bent;
-            }
+        for (boolean bent:new boolean[]{false,true}) {
+            s.current=new Sketch.Line(10,80,bent);
+            s.current.update(51,32);
+            assert s.current.endX==51 && s.current.endY==32;
+            s.finish(100,20,8);
+            Sketch.Line line=s.lines.get(s.lines.size()-1);
+            assert line.bent==bent && line.endX==100 && line.endY==20;
+            assert s.current==null;
         }
-        assert s.lines.size()==10;
-        s.current=new Sketch.Line(10,80,false,0);
-        s.finish(10,81,3000,8);
-        assert s.lines.size()==10;
-        for (int i=9;i>=0;i--) {
-            assert s.lines.get(i).red==(i>=4);
-            s.undo();
-            assert s.lines.size()==i;
-        }
+        s.current=new Sketch.Line(10,80,false);
+        s.finish(10,81,8);
+        assert s.lines.size()==2;
         s.undo();
-        s.current=new Sketch.Line(0,0,false,0);
+        assert s.lines.size()==1 && !s.lines.get(0).bent;
+        s.current=new Sketch.Line(0,0,false);
         s.clear();
-        s.finish(40,40,3000,8);
+        s.finish(40,40,8);
+        s.undo();
         assert s.lines.isEmpty();
         System.out.println("Sketch tests passed");
     }

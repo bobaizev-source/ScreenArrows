@@ -8,7 +8,7 @@ import android.os.IBinder;
 import android.provider.Settings;
 import android.view.*;
 import android.view.WindowManager.LayoutParams;
-import android.os.SystemClock;
+
 
 public class ArrowService extends Service {
     static boolean running;
@@ -50,7 +50,7 @@ public class ArrowService extends Service {
             wm.addView(board,params(-1,-1));
             wm.addView(controls,pos);
             running = true;
-            android.widget.Toast.makeText(this,"ScreenArrows 1.4 · 0,5 секунды",android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(this,"ScreenArrows 1.5",android.widget.Toast.LENGTH_SHORT).show();
         } catch (RuntimeException e) { stopSelf(); }
         return START_NOT_STICKY;
     }
@@ -145,14 +145,6 @@ public class ArrowService extends Service {
             c.drawLine(169,17,157,17,paint);
             c.drawLine(157,17,163,11,paint);
             c.drawLine(157,17,163,23,paint);
-            Sketch.Line active=board.sketch.current;
-            if (active!=null) {
-                int center=active.bent?120:72;
-                float progress=active.progress(SystemClock.uptimeMillis());
-                paint.setColor(progress>=1 ? Color.RED : 0xff00e65c);
-                c.drawArc(center-20,4,center+20,44,-90,360*progress,false,paint);
-                if (progress<1) postInvalidateOnAnimation();
-            }
             paint.setStyle(Paint.Style.FILL);
         }
         @Override public boolean performClick() {
@@ -185,7 +177,10 @@ public class ArrowService extends Service {
         final Sketch sketch = new Sketch();
         Board() {
             super(ArrowService.this);
-            pen.setStrokeWidth(4*scale);
+            // Composite once so the arrowhead and elbow keep the same opacity.
+            setAlpha(Sketch.OPACITY);
+            pen.setColor(Sketch.BEIGE);
+            pen.setStrokeWidth(Sketch.WIDTH_DP*scale);
             pen.setStrokeCap(Paint.Cap.ROUND);
         }
         void clear() {
@@ -199,30 +194,24 @@ public class ArrowService extends Service {
             controls.invalidate();
         }
         void drawOne(Canvas c, Sketch.Line line) {
-            pen.setColor(line.red ? Color.RED : 0xff00e65c);
             arrow(c,pen,line.x,line.y,line.endX,line.endY,line.bent,scale);
         }
         @Override protected void onDraw(Canvas c) {
             for (Sketch.Line line:sketch.lines) drawOne(c,line);
-            Sketch.Line active=sketch.current;
-            if (active!=null) {
-                active.red=active.isRedAt(SystemClock.uptimeMillis());
-                drawOne(c,active);
-                if (!active.red) postInvalidateOnAnimation();
-            }
+            if (sketch.current!=null) drawOne(c,sketch.current);
         }
         @Override public boolean onTouchEvent(MotionEvent e) {
             float x=e.getX(), y=e.getY();
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     controls.invalidate();
-                    sketch.current=new Sketch.Line(x,y,bent,e.getDownTime());
+                    sketch.current=new Sketch.Line(x,y,bent);
                     break;
                 case MotionEvent.ACTION_MOVE:
-                    if (sketch.current!=null) sketch.current.update(x,y,SystemClock.uptimeMillis());
+                    if (sketch.current!=null) sketch.current.update(x,y);
                     break;
                 case MotionEvent.ACTION_UP:
-                    sketch.finish(x,y,e.getEventTime(),slop);
+                    sketch.finish(x,y,slop);
                     controls.invalidate();
                     break;
                 case MotionEvent.ACTION_POINTER_DOWN:
